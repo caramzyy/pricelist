@@ -1,0 +1,1728 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>price list.</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Arial Black", "Arial Bold", Gadget, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-snap-type: y mandatory;
+      background-color: #050507;
+      color: #f4f4f6;
+      overflow-x: hidden;
+    }
+
+    body {
+      background: #050507;
+      overflow-x: hidden;
+    }
+
+    /* Фоновый Canvas со сценой ночного города и Rolls-Royce */
+    #city-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100svh;
+      z-index: 0;
+      display: block;
+      pointer-events: none;
+    }
+
+    /* Контейнер секций */
+    section {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      min-height: 100svh;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 5rem 2rem;
+    }
+
+    /* Очень прозрачные панели Liquid Glass с кроссбраузерной поддержкой */
+    .liquid-glass {
+      position: relative;
+      border-radius: 26px;
+      background: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.045) 0%,
+        rgba(12, 14, 18, 0.14) 55%,
+        rgba(5, 6, 8, 0.22) 100%
+      );
+      backdrop-filter: blur(10px) saturate(125%);
+      -webkit-backdrop-filter: blur(10px) saturate(125%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.04),
+        inset 1px 0 0 rgba(255, 255, 255, 0.08),
+        inset -1px 0 0 rgba(255, 255, 255, 0.05);
+      overflow: hidden;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.45s ease;
+    }
+
+    /* Тонкий хроматический/стеклянный блик по краю */
+    .liquid-glass::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.32),
+        rgba(160, 200, 255, 0.08) 35%,
+        rgba(255, 255, 255, 0.02) 65%,
+        rgba(255, 255, 255, 0.16)
+      );
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    /* Плавный glow, следующий за курсором с инерцией и проявлением из пустоты */
+    .liquid-glass::after {
+      content: "";
+      position: absolute;
+      width: 340px;
+      height: 340px;
+      left: var(--glow-x, 50%);
+      top: var(--glow-y, 50%);
+      transform: translate(-50%, -50%) scale(var(--glow-scale, 0.55));
+      border-radius: 50%;
+      background: radial-gradient(
+        circle,
+        rgba(255, 255, 255, 0.18) 0%,
+        rgba(190, 215, 255, 0.08) 32%,
+        rgba(255, 255, 255, 0) 70%
+      );
+      opacity: var(--glow-opacity, 0);
+      filter: blur(18px);
+      pointer-events: none;
+      transition:
+        opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 0;
+    }
+
+    .liquid-glass > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    .liquid-glass:hover {
+      border-color: rgba(255, 255, 255, 0.24);
+      transform: translateY(-2px);
+    }
+
+    /* Заголовок: живое движение букв, без эффекта случайного набора символов */
+    .hero-title {
+      text-shadow:
+        0 8px 32px rgba(0, 0, 0, 0.85),
+        0 0 40px rgba(255, 255, 255, 0.14);
+      letter-spacing: -0.055em;
+      perspective: 700px;
+    }
+    .hero-title .title-char {
+      display: inline-block;
+      opacity: 0;
+      transform: translate3d(0, 0.42em, 0) rotateX(-55deg);
+      filter: blur(7px);
+      animation: title-arrive 1.05s cubic-bezier(.16, 1, .3, 1) forwards;
+      animation-delay: calc(var(--i) * 52ms + 120ms);
+      will-change: transform, opacity, filter;
+    }
+    .hero-title .title-space { width: .27em; }
+    .hero-title .title-dot {
+      display: inline-block;
+      animation: dot-breathe 3.8s ease-in-out 1.7s infinite;
+      transform-origin: 50% 85%;
+    }
+    @keyframes title-arrive {
+      0% { opacity: 0; transform: translate3d(0,.42em,0) rotateX(-55deg); filter: blur(7px); }
+      65% { opacity: 1; filter: blur(0); }
+      100% { opacity: 1; transform: translate3d(0,0,0) rotateX(0); filter: blur(0); }
+    }
+    @keyframes dot-breathe {
+      0%, 75%, 100% { transform: translateY(0) scale(1); text-shadow: 0 0 0 transparent; }
+      84% { transform: translateY(-.07em) scale(1.08); text-shadow: 0 0 24px rgba(255,255,255,.45); }
+      91% { transform: translateY(0) scale(1); }
+    }
+    .hero-subtitle {
+      opacity: 0;
+      transform: translateY(9px);
+      animation: subtitle-in .8s ease 1.05s forwards;
+    }
+    @keyframes subtitle-in { to { opacity: 1; transform: translateY(0); } }
+    @media (prefers-reduced-motion: reduce) {
+      .hero-title .title-char, .hero-title .title-dot, .hero-subtitle {
+        animation: none !important; opacity: 1; transform: none; filter: none;
+      }
+    }
+
+    /* Индикатор скорости в правом верхнем углу */
+    .speed-hud {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 30;
+      padding: 0.5rem 1.05rem;
+      border-radius: 999px;
+      background: rgba(10, 12, 16, 0.28);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    .speed-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #e5e7eb;
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.85);
+      transition: background 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .glass-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.85rem 1.35rem;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #fff;
+      text-decoration: none;
+      font-size: 0.88rem;
+      transition: background 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+    }
+
+    .glass-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.32);
+      transform: translateY(-1px);
+    }
+
+    /* Аккордеон FAQ */
+    .faq-answer {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+      opacity: 0;
+    }
+    .faq-item.open .faq-answer {
+      max-height: 360px;
+      opacity: 1;
+    }
+    .faq-icon {
+      transition: transform 0.35s ease;
+    }
+    .faq-item.open .faq-icon {
+      transform: rotate(45deg);
+    }
+
+    /* FAQ: только вертикальная прокрутка + аккуратный стеклянный scrollbar */
+    .glass-scroll {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      max-height: 52vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+      padding: 0 10px 0 0;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(220, 230, 245, .42) rgba(255, 255, 255, .035);
+      scrollbar-gutter: stable;
+      -webkit-overflow-scrolling: touch;
+      outline: none;
+    }
+    .glass-scroll > * {
+      min-width: 0;
+      max-width: 100%;
+    }
+    .glass-scroll::-webkit-scrollbar {
+      width: 7px;
+    }
+    .glass-scroll::-webkit-scrollbar-track {
+      margin: 5px 0;
+      background: rgba(255, 255, 255, .035);
+      border: 1px solid rgba(255, 255, 255, .045);
+      border-radius: 999px;
+    }
+    .glass-scroll::-webkit-scrollbar-thumb {
+      min-height: 34px;
+      background: linear-gradient(
+        180deg,
+        rgba(245, 248, 255, .52),
+        rgba(160, 177, 205, .28)
+      );
+      border: 1px solid rgba(255, 255, 255, .2);
+      border-radius: 999px;
+      box-shadow: inset 0 1px 1px rgba(255,255,255,.22), 0 0 10px rgba(190,210,245,.08);
+      transition: background .2s ease, box-shadow .2s ease;
+    }
+    .glass-scroll::-webkit-scrollbar-thumb:hover {
+      background: linear-gradient(180deg, rgba(255,255,255,.78), rgba(185,202,230,.48));
+      box-shadow: inset 0 1px 1px rgba(255,255,255,.3), 0 0 12px rgba(190,210,245,.16);
+    }
+    .glass-scroll::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+    .faq-toggle {
+      min-width: 0;
+      max-width: 100%;
+      gap: 12px;
+      overflow-wrap: anywhere;
+    }
+    .faq-toggle > span:first-child {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .faq-answer,
+    .faq-answer p,
+    .faq-answer div {
+      min-width: 0;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 640px) {
+      .glass-scroll {
+        max-height: 58vh;
+        padding-right: 8px;
+      }
+      .glass-scroll::-webkit-scrollbar { width: 5px; }
+    }
+    .faq-icon {
+      transition: transform 0.35s ease;
+    }
+    .faq-item.open .faq-icon {
+      transform: rotate(45deg);
+    }
+
+    /* Анимация появления при скролле */
+    .reveal {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1), transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Адаптация под планшеты (до 1024px) */
+    @media (max-width: 1024px) {
+      .liquid-glass {
+        border-radius: 20px;
+      }
+      section {
+        min-height: 100svh;
+        padding-left: 1.5rem;
+        padding-right: 1.5rem;
+      }
+      .hero-title {
+        font-size: clamp(3rem, 11vw, 5.5rem);
+      }
+    }
+
+    /* Адаптация под телефоны (до 640px) */
+    @media (max-width: 640px) {
+      html {
+        scroll-snap-type: y proximity;
+      }
+      section {
+        scroll-snap-stop: normal;
+        min-height: 100svh;
+        padding-top: 4.5rem;
+        padding-bottom: 4.5rem;
+        padding-left: 1rem;
+        padding-right: 1rem;
+      }
+      .hero-title {
+        font-size: clamp(2.5rem, 13vw, 4rem);
+        line-height: 1.02;
+      }
+      .liquid-glass {
+        border-radius: 18px;
+        backdrop-filter: blur(8px) saturate(120%);
+        -webkit-backdrop-filter: blur(8px) saturate(120%);
+      }
+      .speed-hud {
+        top: 12px;
+        right: 12px;
+        font-size: 10px;
+        padding: 0.4rem 0.85rem;
+      }
+      .glass-btn {
+        padding: 0.8rem 1.2rem;
+        width: 100%;
+        justify-content: center;
+      }
+    }
+
+    @media (hover: none) {
+      .liquid-glass::after {
+        opacity: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Индикатор скорости автомобиля -->
+  <div class="speed-hud">
+    <span class="speed-dot" id="speed-dot"></span>
+    <span id="speed-label">260 KM/H</span>
+  </div>
+
+  <!-- Анимированный ночной город и Rolls-Royce -->
+  <canvas id="city-canvas"></canvas>
+
+  <!-- Секция 1: Главный экран -->
+  <section id="hero" class="items-center text-center">
+    <div class="max-w-4xl mx-auto">
+      <h1 class="hero-title text-6xl sm:text-8xl md:text-9xl text-white lowercase tracking-tight" aria-label="price list.">
+        <span class="title-char" style="--i:0">p</span><span class="title-char" style="--i:1">r</span><span class="title-char" style="--i:2">i</span><span class="title-char" style="--i:3">c</span><span class="title-char" style="--i:4">e</span><span class="title-space"></span><span class="title-char" style="--i:5">l</span><span class="title-char" style="--i:6">i</span><span class="title-char" style="--i:7">s</span><span class="title-char" style="--i:8">t</span><span class="title-dot">.</span>
+      </h1>
+      <p class="hero-subtitle mt-4 text-xs sm:text-sm uppercase tracking-[0.28em] text-white/60">
+        scroll down
+      </p>
+    </div>
+  </section>
+
+  <!-- Секция 2: Услуги -->
+  <section id="services" class="items-center">
+    <div class="w-full max-w-5xl mx-auto">
+      <div class="reveal mb-6 text-center md:text-left">
+        <span class="text-[11px] uppercase tracking-[0.3em] text-white/45">01 / options</span>
+        <h2 class="text-3xl sm:text-5xl text-white mt-2">услуги.</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="liquid-glass reveal p-5 sm:p-6">
+          <div class="text-xs text-white/40 uppercase tracking-widest mb-1.5">01</div>
+          <h3 class="text-lg sm:text-xl text-white mb-2">сайты / боты в telegram</h3>
+          <p class="text-xs sm:text-sm text-white/65 leading-relaxed">
+            создание сайтов и telegram-ботов под ключ, а также реклама вашего бренда или бизнеса.
+          </p>
+        </div>
+
+        <div class="liquid-glass reveal p-5 sm:p-6">
+          <div class="text-xs text-white/40 uppercase tracking-widest mb-1.5">02</div>
+          <h3 class="text-lg sm:text-xl text-white mb-2">сфера ии</h3>
+          <p class="text-xs sm:text-sm text-white/65 leading-relaxed">
+            полное 7-дневное обучение, личные консультации и подборки актуальных ии-инструментов.
+          </p>
+        </div>
+
+        <div class="liquid-glass reveal p-5 sm:p-6">
+          <div class="text-xs text-white/40 uppercase tracking-widest mb-1.5">03</div>
+          <h3 class="text-lg sm:text-xl text-white mb-2">дополнительные услуги</h3>
+          <p class="text-xs sm:text-sm text-white/65 leading-relaxed">
+            доработка сайтов, исправление ошибок, обновление и настройка ботов, индивидуальные заказы.
+          </p>
+        </div>
+
+        <div class="liquid-glass reveal p-5 sm:p-6">
+          <div class="text-xs text-white/40 uppercase tracking-widest mb-1.5">04</div>
+          <h3 class="text-lg sm:text-xl text-white mb-2">условия сотрудничества</h3>
+          <ul class="text-[11px] sm:text-xs text-white/65 leading-relaxed space-y-1">
+            <li>• сроки выполнения обсуждаются до начала работы</li>
+            <li>• оплата и получение результата согласовываются заранее</li>
+            <li>• 7 дней после сдачи на исправление допущенных ошибок</li>
+            <li>• новые функции и доп. пожелания оплачиваются отдельно</li>
+            <li>• цены могут меняться в зависимости от сложности заказа</li>
+          </ul>
+          <p class="text-[10px] uppercase tracking-[0.18em] text-white/45 mt-3">
+            в дальнейшем список будет пополняться
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Секция 3: Прайс -->
+  <section id="prices" class="items-center">
+    <div class="w-full max-w-5xl mx-auto">
+      <div class="reveal mb-6 text-center md:text-left">
+        <span class="text-[11px] uppercase tracking-[0.3em] text-white/45">02 / pricing</span>
+        <h2 class="text-3xl sm:text-5xl text-white mt-2">цены.</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="liquid-glass reveal p-5 sm:p-6 flex flex-col gap-3">
+          <div>
+            <span class="text-[10px] uppercase tracking-widest text-white/40">01 / web & tg</span>
+            <h3 class="text-lg sm:text-xl text-white mt-1">сайты / боты</h3>
+          </div>
+          <div class="flex flex-col divide-y divide-white/10 text-xs sm:text-sm">
+            <div class="py-2.5 flex justify-between gap-3">
+              <span class="text-white/75">сайты</span>
+              <span class="text-white whitespace-nowrap">299–1499 ₽</span>
+            </div>
+            <div class="py-2.5 flex justify-between gap-3">
+              <span class="text-white/75">боты</span>
+              <span class="text-white whitespace-nowrap">от 499 ₽</span>
+            </div>
+            <div class="py-2.5 flex justify-between gap-3">
+              <span class="text-white/75">реклама бренда / бизнеса</span>
+              <span class="text-white whitespace-nowrap">от 499 ₽</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="liquid-glass reveal p-5 sm:p-6 flex flex-col gap-3">
+          <div>
+            <span class="text-[10px] uppercase tracking-widest text-white/40">02 / ai</span>
+            <h3 class="text-lg sm:text-xl text-white mt-1">сфера ии</h3>
+          </div>
+          <div class="flex flex-col divide-y divide-white/10 text-xs sm:text-sm">
+            <div class="py-2.5 flex justify-between gap-3">
+              <span class="text-white/75">курсы (7-дневное обучение)</span>
+              <span class="text-white whitespace-nowrap">от 699 ₽</span>
+            </div>
+            <div class="py-2.5 flex justify-between gap-3">
+              <span class="text-white/75">консультации</span>
+              <span class="text-white whitespace-nowrap">199–299 ₽</span>
+            </div>
+            <div class="py-2.5 flex justify-between gap-3">
+              <span class="text-white/75">подборка ии-инструментов</span>
+              <span class="text-white whitespace-nowrap">до 50 ₽</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="liquid-glass reveal p-5 sm:p-6 flex flex-col gap-3">
+          <div>
+            <span class="text-[10px] uppercase tracking-widest text-white/40">03 / extra</span>
+            <h3 class="text-lg sm:text-xl text-white mt-1">доп. услуги</h3>
+          </div>
+          <div class="flex flex-col divide-y divide-white/10 text-xs sm:text-sm">
+            <div class="py-2.5 flex justify-between gap-3">
+              <span class="text-white/75">доработка сайтов</span>
+              <span class="text-white whitespace-nowrap">от 99 ₽</span>
+            </div>
+            <div class="py-2.5 flex justify-between gap-3">
+              <span class="text-white/75">исправление ошибок</span>
+              <span class="text-white whitespace-nowrap">от 99 ₽</span>
+            </div>
+            <div class="py-2.5 flex justify-between gap-3">
+              <span class="text-white/75">обновление и настройка ботов</span>
+              <span class="text-white whitespace-nowrap">от 149 ₽</span>
+            </div>
+            <div class="py-2.5 flex justify-between gap-3">
+              <span class="text-white/75">индивидуальные заказы</span>
+              <span class="text-white whitespace-nowrap">обсуждается</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="reveal text-center text-[11px] uppercase tracking-[0.22em] text-white/45 mt-5">
+        в дальнейшем список будет пополняться
+      </p>
+    </div>
+  </section>
+
+  <!-- Секция 4: Контакты слева + FAQ справа (машина полностью останавливается) -->
+  <section id="contacts" class="items-center">
+    <div class="w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+      <!-- Слева: Контакты -->
+      <div class="liquid-glass reveal p-6 sm:p-8">
+        <span class="text-[11px] uppercase tracking-[0.3em] text-white/45">03 / contact</span>
+        <h2 class="text-3xl sm:text-4xl text-white mt-2 mb-6">связаться.</h2>
+
+        <div class="flex flex-col gap-3">
+          <a href="https://t.me/zlpez" target="_blank" rel="noopener noreferrer" class="glass-btn">
+            <span>Telegram канал:</span>
+            <span class="text-white/75">t.me/zlpez</span>
+          </a>
+
+          <a href="https://t.me/caramzy" target="_blank" rel="noopener noreferrer" class="glass-btn">
+            <span>Личные сообщения:</span>
+            <span class="text-white/75">@caramzy</span>
+          </a>
+
+          <a href="mailto:vkusnoru0@gmail.com" class="glass-btn">
+            <span>Почта:</span>
+            <span class="text-white/75">vkusnoru0@gmail.com</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Справа: FAQ -->
+      <div class="liquid-glass reveal p-6 sm:p-8">
+        <span class="text-[11px] uppercase tracking-[0.3em] text-white/45">04 / faq</span>
+        <h2 class="text-3xl sm:text-4xl text-white mt-2 mb-4">вопросы.</h2>
+
+        <div class="glass-scroll flex flex-col divide-y divide-white/10" tabindex="0" role="region" aria-label="Часто задаваемые вопросы">
+          <div class="faq-item py-3.5">
+            <button type="button" class="faq-toggle w-full flex items-center justify-between text-left text-xs sm:text-sm text-white">
+              <span>что будет входить в курсы?</span>
+              <span class="faq-icon text-xl text-white/60 ml-4">+</span>
+            </button>
+            <div class="faq-answer">
+              <div class="pt-2.5 text-xs text-white/65 leading-relaxed space-y-1.5">
+                <p>• личное 7-дневное обучение с практическими заданиями</p>
+                <p>• обучение по написанию промптов и правильному использованию ии</p>
+                <p>• обучение по созданию 2д-анимаций для тик ток и ютуб</p>
+                <p>• ответы на вопросы, например: «почему ии не понимает мой промпт?» и другие.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item py-3.5">
+            <button type="button" class="faq-toggle w-full flex items-center justify-between text-left text-xs sm:text-sm text-white">
+              <span>можно ли заказать консультацию на срок который укажу именно я?</span>
+              <span class="faq-icon text-xl text-white/60 ml-4">+</span>
+            </button>
+            <div class="faq-answer">
+              <p class="pt-2.5 text-xs text-white/65 leading-relaxed">
+                да, можно, но необходимо уточнить дату и согласовать все заранее, чтобы не было так что у вас будет время на консультацию а у меня нет.
+              </p>
+            </div>
+          </div>
+
+          <div class="faq-item py-3.5">
+            <button type="button" class="faq-toggle w-full flex items-center justify-between text-left text-xs sm:text-sm text-white">
+              <span>сколько времени занимает создание сайта?</span>
+              <span class="faq-icon text-xl text-white/60 ml-4">+</span>
+            </button>
+            <div class="faq-answer">
+              <p class="pt-2.5 text-xs text-white/65 leading-relaxed">
+                в зависимости от сложности заказа и описания желаемого результата.
+              </p>
+            </div>
+          </div>
+
+          <div class="faq-item py-3.5">
+            <button type="button" class="faq-toggle w-full flex items-center justify-between text-left text-xs sm:text-sm text-white">
+              <span>будет ли сайт корректно работать на телефонах?</span>
+              <span class="faq-icon text-xl text-white/60 ml-4">+</span>
+            </button>
+            <div class="faq-answer">
+              <p class="pt-2.5 text-xs text-white/65 leading-relaxed">
+                да, заказной сайт будет адаптирован под телефоны, планшеты, компьютеры.
+              </p>
+            </div>
+          </div>
+
+          <div class="faq-item py-3.5">
+            <button type="button" class="faq-toggle w-full flex items-center justify-between text-left text-xs sm:text-sm text-white">
+              <span>можно ли заказать доработку уже существующего сайта?</span>
+              <span class="faq-icon text-xl text-white/60 ml-4">+</span>
+            </button>
+            <div class="faq-answer">
+              <p class="pt-2.5 text-xs text-white/65 leading-relaxed">
+                да, но если это именно ВАШ сайт и вы им ПОЛНОСТЬЮ владеете.
+              </p>
+            </div>
+          </div>
+
+          <div class="faq-item py-3.5">
+            <button type="button" class="faq-toggle w-full flex items-center justify-between text-left text-xs sm:text-sm text-white">
+              <span>как происходит оформление заказа?</span>
+              <span class="faq-icon text-xl text-white/60 ml-4">+</span>
+            </button>
+            <div class="faq-answer">
+              <div class="pt-2.5 text-xs text-white/65 leading-relaxed space-y-1">
+                <p>1. вы описываете заказ</p>
+                <p>2. я его принимаю</p>
+                <p>3. вы отправляете деньги</p>
+                <p>4. вы получаете готовую работу</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item py-3.5">
+            <button type="button" class="faq-toggle w-full flex items-center justify-between text-left text-xs sm:text-sm text-white">
+              <span>можно ли заказать несколько услуг одновременно?</span>
+              <span class="faq-icon text-xl text-white/60 ml-4">+</span>
+            </button>
+            <div class="faq-answer">
+              <p class="pt-2.5 text-xs text-white/65 leading-relaxed">
+                конечно, для этого будут введены отдельные пакеты услуг.
+              </p>
+            </div>
+          </div>
+
+          <div class="faq-item py-3.5">
+            <button type="button" class="faq-toggle w-full flex items-center justify-between text-left text-xs sm:text-sm text-white">
+              <span>можно ли вернуть деньги после оплаты?</span>
+              <span class="faq-icon text-xl text-white/60 ml-4">+</span>
+            </button>
+            <div class="faq-answer">
+              <p class="pt-2.5 text-xs text-white/65 leading-relaxed">
+                да, если я еще не начал делать заказ, но если он уже был выполнен то сумма возврата обсуждается индивидуально.
+              </p>
+            </div>
+          </div>
+
+          <div class="faq-item py-3.5">
+            <button type="button" class="faq-toggle w-full flex items-center justify-between text-left text-xs sm:text-sm text-white">
+              <span>предоставляется ли гарантия на выполненную работу?</span>
+              <span class="faq-icon text-xl text-white/60 ml-4">+</span>
+            </button>
+            <div class="faq-answer">
+              <p class="pt-2.5 text-xs text-white/65 leading-relaxed">
+                да, предоставляется гарантия сроком 7 дней после передачи готовой работы. гарантия распространяется исключительно на исправление ошибок, возникших по моей вине. дополнительные изменения, новые функции и корректировки по желанию заказчика оплачиваются отдельно.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    // =========================================================================
+    // Плавный инерционный glow за курсором на панелях Liquid Glass
+    // =========================================================================
+    const glassPanels = document.querySelectorAll(".liquid-glass");
+    glassPanels.forEach((panel) => {
+      let targetX = 50;
+      let targetY = 50;
+      let currentX = 50;
+      let currentY = 50;
+      let hovered = false;
+      let rafId = null;
+
+      function animateGlow() {
+        currentX += (targetX - currentX) * 0.085;
+        currentY += (targetY - currentY) * 0.085;
+        panel.style.setProperty("--glow-x", `${currentX}%`);
+        panel.style.setProperty("--glow-y", `${currentY}%`);
+
+        if (hovered || Math.abs(targetX - currentX) > 0.1 || Math.abs(targetY - currentY) > 0.1) {
+          rafId = requestAnimationFrame(animateGlow);
+        } else {
+          rafId = null;
+        }
+      }
+
+      panel.addEventListener("pointerenter", (e) => {
+        if (e.pointerType === "touch") return;
+        const rect = panel.getBoundingClientRect();
+        targetX = ((e.clientX - rect.left) / rect.width) * 100;
+        targetY = ((e.clientY - rect.top) / rect.height) * 100;
+        currentX = targetX;
+        currentY = targetY;
+        hovered = true;
+        panel.style.setProperty("--glow-opacity", "0.85");
+        panel.style.setProperty("--glow-scale", "1");
+        if (!rafId) rafId = requestAnimationFrame(animateGlow);
+      });
+
+      panel.addEventListener("pointermove", (e) => {
+        if (e.pointerType === "touch") return;
+        const rect = panel.getBoundingClientRect();
+        targetX = ((e.clientX - rect.left) / rect.width) * 100;
+        targetY = ((e.clientY - rect.top) / rect.height) * 100;
+        if (!rafId) rafId = requestAnimationFrame(animateGlow);
+      });
+
+      panel.addEventListener("pointerleave", () => {
+        hovered = false;
+        panel.style.setProperty("--glow-opacity", "0");
+        panel.style.setProperty("--glow-scale", "0.55");
+      });
+    });
+
+    // =========================================================================
+    // FAQ: прокрутка колесом мыши строго по вертикали
+    // =========================================================================
+    document.querySelectorAll(".glass-scroll").forEach((scroller) => {
+      scroller.addEventListener("wheel", (event) => {
+        if (Math.abs(event.deltaY) < Math.abs(event.deltaX)) {
+          event.preventDefault();
+          return;
+        }
+
+        const canScroll = scroller.scrollHeight > scroller.clientHeight;
+        if (!canScroll) return;
+
+        event.preventDefault();
+        scroller.scrollTop += event.deltaY;
+      }, { passive: false });
+    });
+
+    // =========================================================================
+    // FAQ аккордеон
+    // =========================================================================
+    document.querySelectorAll(".faq-toggle").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const item = btn.closest(".faq-item");
+        const isOpen = item.classList.contains("open");
+        document.querySelectorAll(".faq-item").forEach((el) => el.classList.remove("open"));
+        if (!isOpen) item.classList.add("open");
+      });
+    });
+
+    // =========================================================================
+    // Плавное появление элементов при скролле
+    // =========================================================================
+    const revealObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("visible");
+          }
+        });
+      },
+      { threshold: 0.14 }
+    );
+    document.querySelectorAll(".reveal").forEach((el) => revealObserver.observe(el));
+
+    // =========================================================================
+    // Сцена ночного города, Empire State Building, самолёт/вертолёт и Rolls-Royce
+    // =========================================================================
+    const canvas = document.getElementById("city-canvas");
+    const ctx = canvas.getContext("2d");
+    const speedLabel = document.getElementById("speed-label");
+    const speedDot = document.getElementById("speed-dot");
+
+    let w = window.innerWidth;
+    let h = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resize() {
+      w = window.innerWidth;
+      h = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    // Звёзды
+    const stars = Array.from({ length: 85 }, () => ({
+      x: Math.random(),
+      y: Math.random() * 0.56,
+      r: 0.6 + Math.random() * 1.4,
+      a: 0.25 + Math.random() * 0.65,
+      speed: 0.000012 + Math.random() * 0.000028,
+      phase: Math.random() * Math.PI * 2
+    }));
+
+    // Генерация слоя обычной городской застройки
+    function createSkyline(count, minW, maxW, minH, maxH, winDensity) {
+      const buildings = [];
+      let cursor = 0;
+      for (let i = 0; i < count; i++) {
+        const bw = minW + Math.random() * (maxW - minW);
+        const bh = minH + Math.random() * (maxH - minH);
+        const windows = [];
+        const cols = Math.floor((bw - 12) / 11);
+        const rows = Math.floor((bh - 16) / 13);
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            if (Math.random() < winDensity) {
+              windows.push({
+                rx: 7 + c * 11,
+                ry: 10 + r * 13,
+                warm: Math.random() < 0.72,
+                a: 0.22 + Math.random() * 0.58
+              });
+            }
+          }
+        }
+        buildings.push({
+          x: cursor,
+          w: bw,
+          h: bh,
+          spire: Math.random() < 0.28,
+          windows
+        });
+        cursor += bw + (Math.random() * 8 - 2);
+      }
+      return { buildings, totalWidth: cursor };
+    }
+
+    const farLayer = createSkyline(32, 46, 110, 90, 220, 0.24);
+    const nearLayer = createSkyline(22, 58, 130, 70, 175, 0.30);
+
+    // Редкие высокие небоскрёбы (включая стиль Empire State Building)
+    const rareSkyscrapers = [];
+    let skyscraperTimer = 140;
+
+    function spawnRareSkyscraper() {
+      const isEmpire = Math.random() < 0.55;
+      const bw = isEmpire ? 96 + Math.random() * 24 : 74 + Math.random() * 34;
+      const bh = isEmpire ? 290 + Math.random() * 75 : 260 + Math.random() * 95;
+      const windows = [];
+      const cols = Math.floor((bw - 14) / 10);
+      const rows = Math.floor((bh - 30) / 12);
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (Math.random() < 0.34) {
+            windows.push({
+              rx: 8 + c * 10,
+              ry: 14 + r * 12,
+              warm: Math.random() < 0.82,
+              a: 0.28 + Math.random() * 0.62
+            });
+          }
+        }
+      }
+      rareSkyscrapers.push({
+        x: w + bw + 40,
+        w: bw,
+        h: bh,
+        isEmpire,
+        windows
+      });
+    }
+
+    // Самолёт ИЛИ вертолёт (строго по одному)
+    let aircraft = null;
+    let aircraftCooldown = 360;
+
+    function maybeSpawnAircraft(dt) {
+      if (aircraft) {
+        aircraft.x += aircraft.vx * dt * 60;
+        aircraft.t += dt;
+        if (aircraft.x > w + 160 || aircraft.x < -160) {
+          aircraft = null;
+          aircraftCooldown = 520 + Math.random() * 480;
+        }
+        return;
+      }
+      aircraftCooldown -= dt * 60;
+      if (aircraftCooldown <= 0) {
+        const isHeli = Math.random() < 0.45;
+        const dir = Math.random() < 0.5 ? 1 : -1;
+        aircraft = {
+          type: isHeli ? "heli" : "plane",
+          x: dir === 1 ? -90 : w + 90,
+          y: h * (0.11 + Math.random() * 0.16),
+          vx: dir * (isHeli ? 1.15 : 1.75),
+          dir,
+          t: 0
+        };
+      }
+    }
+
+    function drawAircraft(a) {
+      ctx.save();
+      ctx.translate(a.x, a.y);
+      if (a.dir === -1) ctx.scale(-1, 1);
+
+      const blink = Math.sin(a.t * 8) > 0.35;
+      if (a.type === "plane") {
+        ctx.fillStyle = "rgba(18, 20, 26, 0.95)";
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 18, 3.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-4, 0);
+        ctx.lineTo(-10, -8);
+        ctx.lineTo(2, 0);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-14, 0);
+        ctx.lineTo(-20, -6);
+        ctx.lineTo(-16, 0);
+        ctx.fill();
+        if (blink) {
+          ctx.fillStyle = "#ff4d4d";
+          ctx.beginPath();
+          ctx.arc(-16, -2, 2.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        ctx.beginPath();
+        ctx.arc(12, 0, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = "rgba(18, 20, 26, 0.95)";
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 11, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(-20, -1.6, 12, 2.5);
+        ctx.fillRect(-21, -5, 2, 7);
+        const rotor = Math.sin(a.t * 45) * 18;
+        ctx.strokeStyle = "rgba(210, 220, 235, 0.65)";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-rotor, -7);
+        ctx.lineTo(rotor, -7);
+        ctx.stroke();
+        if (blink) {
+          ctx.fillStyle = "#ff4d4d";
+          ctx.beginPath();
+          ctx.arc(-20, -5, 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    // Частицы из-под колёс и аэродинамические линии
+    const particles = [];
+    function spawnCarParticles(cx, carBaseY, speed) {
+      if (speed < 0.06) return;
+      const count = speed > 0.6 ? 3 : 1;
+      for (let i = 0; i < count; i++) {
+        if (Math.random() < 0.72) {
+          particles.push({
+            x: cx - 86 + (Math.random() - 0.5) * 32,
+            y: carBaseY + (Math.random() - 0.5) * 6,
+            vx: -(2.8 + speed * 8.5 + Math.random() * 2.5),
+            vy: -(0.35 + Math.random() * 1.1),
+            r: 1.0 + Math.random() * 2.1,
+            life: 1,
+            decay: 0.022 + Math.random() * 0.02,
+            spark: Math.random() < 0.25
+          });
+        }
+      }
+    }
+
+    function updateAndDrawParticles() {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= p.decay;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.fillStyle = p.spark
+          ? `rgba(255, 230, 180, ${p.life * 0.75})`
+          : `rgba(210, 218, 230, ${p.life * 0.28})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawCityHaze(baseY, time) {
+      const haze = ctx.createLinearGradient(0, baseY - h * .62, 0, baseY + 8);
+      haze.addColorStop(0, "rgba(150,160,178,0)");
+      haze.addColorStop(.58, "rgba(145,153,168,.035)");
+      haze.addColorStop(1, "rgba(175,183,196,.13)");
+      ctx.fillStyle = haze;
+      ctx.fillRect(0, baseY - h * .62, w, h * .62 + 8);
+
+      // Размытые полосы тумана между дальними и ближними зданиями.
+      for (let i = 0; i < 3; i++) {
+        const y = baseY - h * (.19 + i * .105) + Math.sin(time * .12 + i * 2) * 8;
+        const mist = ctx.createLinearGradient(0, y - 24, 0, y + 24);
+        mist.addColorStop(0, "rgba(190,198,210,0)");
+        mist.addColorStop(.5, "rgba(190,198,210,.035)");
+        mist.addColorStop(1, "rgba(190,198,210,0)");
+        ctx.fillStyle = mist;
+        ctx.fillRect(0, y - 24, w, 48);
+      }
+    }
+
+    function drawSkylineLayer(layer, offset, baseY, color, scale) {
+      const total = layer.totalWidth * scale;
+      const startX = -(offset % total);
+
+      for (let x = startX - total; x < w + total; x += total) {
+        for (const b of layer.buildings) {
+          const bx = x + b.x * scale;
+          const bw = b.w * scale;
+          const bh = b.h * scale;
+          const top = baseY - bh;
+          if (bx + bw < -30 || bx > w + 30) continue;
+
+          // Основной объём и лёгкая разница освещения на фасаде.
+          const facade = ctx.createLinearGradient(bx, top, bx + bw, top);
+          facade.addColorStop(0, color);
+          facade.addColorStop(.18, "rgba(30,35,44,.98)");
+          facade.addColorStop(.72, "rgba(13,16,22,.98)");
+          facade.addColorStop(1, "rgba(4,6,10,.98)");
+          ctx.fillStyle = facade;
+          ctx.fillRect(bx, top, bw, bh);
+
+          // У зданий разная архитектура: выступающие центральные секции и уступы.
+          if (b.spire) {
+            ctx.fillStyle = "rgba(25,30,39,.96)";
+            ctx.fillRect(bx + bw * .12, top - 7 * scale, bw * .76, 8 * scale);
+            ctx.fillRect(bx + bw * .28, top - 15 * scale, bw * .44, 9 * scale);
+            ctx.fillStyle = "rgba(150,170,200,.22)";
+            ctx.fillRect(bx + bw * .49, top - 30 * scale, 1.2 * scale, 17 * scale);
+            ctx.fillRect(bx + bw * .5, top - 30 * scale, .7 * scale, 17 * scale);
+          } else {
+            ctx.fillStyle = "rgba(36,42,53,.72)";
+            ctx.fillRect(bx + bw * .08, top, bw * .84, 3 * scale);
+            if (b.w > 75) {
+              ctx.fillRect(bx + bw * .18, top - 5 * scale, bw * .64, 6 * scale);
+            }
+          }
+
+          // Вертикальные пилоны и отражающие рёбра фасада.
+          const ribCount = Math.max(3, Math.floor(b.w / 24));
+          for (let r = 0; r <= ribCount; r++) {
+            const rx = bx + (bw * r / ribCount);
+            ctx.fillStyle = r % 2
+              ? "rgba(115,132,156,.13)"
+              : "rgba(190,204,225,.075)";
+            ctx.fillRect(rx, top + 2 * scale, Math.max(.7, 1.3 * scale), bh - 3 * scale);
+          }
+
+          // Горизонтальные межэтажные пояса, чтобы фасад читался как этажи.
+          const floorStep = Math.max(9, 13 * scale);
+          ctx.strokeStyle = "rgba(175,190,212,.10)";
+          ctx.lineWidth = Math.max(.45, .7 * scale);
+          for (let fy = top + 9 * scale; fy < baseY; fy += floorStep) {
+            ctx.beginPath();
+            ctx.moveTo(bx + 2 * scale, fy);
+            ctx.lineTo(bx + bw - 2 * scale, fy);
+            ctx.stroke();
+          }
+
+          // Окна с рамами, разной температурой света и небольшим разбросом яркости.
+          for (const win of b.windows) {
+            const wx = bx + win.rx * scale;
+            const wy = top + win.ry * scale;
+            const ww = Math.max(1.2, 4.2 * scale);
+            const wh = Math.max(1.8, 5.3 * scale);
+
+            ctx.fillStyle = "rgba(0,0,0,.58)";
+            ctx.fillRect(wx - .6 * scale, wy - .5 * scale, ww + 1.2 * scale, wh + 1 * scale);
+            ctx.fillStyle = win.warm
+              ? `rgba(255, 221, 160, ${win.a})`
+              : `rgba(177, 211, 255, ${win.a * .9})`;
+            ctx.fillRect(wx, wy, ww, wh);
+            ctx.fillStyle = `rgba(255,255,255,${win.a * .22})`;
+            ctx.fillRect(wx + .4 * scale, wy + .4 * scale, Math.max(.5, .7 * scale), wh - .8 * scale);
+          }
+
+          // Небольшие световые акценты на углах и крыше.
+          ctx.fillStyle = "rgba(205,218,238,.18)";
+          ctx.fillRect(bx, top + 3 * scale, Math.max(.7, 1 * scale), bh - 5 * scale);
+          ctx.fillRect(bx + bw - 1.2 * scale, top + 3 * scale, 1 * scale, bh - 5 * scale);
+
+          // Редкие красные авиационные огни на высоких крышах.
+          if (b.spire) {
+            const blink = .35 + .3 * (Math.sin(performance.now() * .0018 + b.x) + 1) / 2;
+            ctx.fillStyle = `rgba(255,65,65,${blink})`;
+            ctx.beginPath();
+            ctx.arc(bx + bw * .5, top - 31 * scale, Math.max(1, 1.4 * scale), 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+    }
+
+    function drawRareSkyscrapers(baseY, time) {
+      for (let i = rareSkyscrapers.length - 1; i >= 0; i--) {
+        const s = rareSkyscrapers[i];
+        const bx = s.x;
+        const bw = s.w;
+        const bh = s.h;
+
+        if (s.isEmpire) {
+          // Силуэт в стиле Empire State Building
+          ctx.fillStyle = "#0b0d12";
+          ctx.fillRect(bx, baseY - bh * 0.76, bw, bh * 0.76);
+          ctx.fillRect(bx + bw * 0.14, baseY - bh * 0.9, bw * 0.72, bh * 0.16);
+          ctx.fillRect(bx + bw * 0.28, baseY - bh, bw * 0.44, bh * 0.12);
+
+          // Ступенчатые карнизы и центральные вертикальные пилоны.
+          ctx.fillStyle = "rgba(42,48,59,.92)";
+          ctx.fillRect(bx + bw * .08, baseY - bh * .78, bw * .84, 3);
+          ctx.fillRect(bx + bw * .18, baseY - bh * .91, bw * .64, 3);
+          ctx.fillStyle = "rgba(190,205,226,.16)";
+          for (let rib = 1; rib <= 6; rib++) {
+            const rx = bx + bw * rib / 7;
+            ctx.fillRect(rx, baseY - bh * .76, 1.2, bh * .76);
+          }
+
+          // Тёплое золотистое свечение верхних ярусов
+          const glow = ctx.createRadialGradient(
+            bx + bw * 0.5, baseY - bh * 0.88, 6,
+            bx + bw * 0.5, baseY - bh * 0.88, bw * 1.15
+          );
+          glow.addColorStop(0, "rgba(255, 220, 150, 0.34)");
+          glow.addColorStop(1, "rgba(255, 220, 150, 0)");
+          ctx.fillStyle = glow;
+          ctx.fillRect(bx - bw * 0.7, baseY - bh * 1.35, bw * 2.4, bh * 0.9);
+
+          // Светящийся бело-синий шпиль
+          const spireX = bx + bw * 0.5;
+          const spireTop = baseY - bh - 56;
+          const sg = ctx.createLinearGradient(spireX, spireTop, spireX, baseY - bh);
+          sg.addColorStop(0, "rgba(170, 210, 255, 0.95)");
+          sg.addColorStop(1, "rgba(255, 255, 255, 0.9)");
+          ctx.fillStyle = sg;
+          ctx.fillRect(spireX - 2.2, spireTop + 18, 4.4, 38);
+          ctx.fillRect(spireX - 0.9, spireTop, 1.8, 22);
+        } else {
+          ctx.fillStyle = "#0b0d12";
+          ctx.fillRect(bx, baseY - bh, bw, bh);
+          ctx.fillRect(bx + bw * 0.48, baseY - bh - 34, 2.2, 34);
+          if (Math.sin(time * 4 + i) > 0.25) {
+            ctx.fillStyle = "rgba(255, 65, 65, 0.9)";
+            ctx.beginPath();
+            ctx.arc(bx + bw * 0.48 + 1.1, baseY - bh - 34, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        for (const win of s.windows) {
+          const wx = bx + win.rx;
+          const wy = baseY - bh * 0.76 + win.ry;
+          ctx.fillStyle = "rgba(0,0,0,.65)";
+          ctx.fillRect(wx - 1, wy - 1, 5.5, 6.5);
+          ctx.fillStyle = win.warm
+            ? `rgba(255, 225, 165, ${win.a})`
+            : `rgba(185, 220, 255, ${win.a * 0.85})`;
+          ctx.fillRect(wx, wy, 3.5, 4.5);
+          ctx.fillStyle = "rgba(255,255,255,.18)";
+          ctx.fillRect(wx + .4, wy + .4, .7, 3.7);
+        }
+
+        if (bx + bw < -120) rareSkyscrapers.splice(i, 1);
+      }
+    }
+
+    let lampOffset = 0;
+    function drawStreetLamps(roadY) {
+      const spacing = w < 640 ? 220 : 360;
+      const offset = lampOffset % spacing;
+      for (let x = -spacing; x < w + spacing; x += spacing) {
+        const lx = x - offset;
+        const poleH = w < 640 ? 112 : 148;
+        ctx.fillStyle = "#161920";
+        ctx.fillRect(lx, roadY - poleH, 3.5, poleH);
+        ctx.fillRect(lx, roadY - poleH, 24, 3);
+
+        const cone = ctx.createRadialGradient(lx + 22, roadY - poleH + 3, 2, lx + 22, roadY - 12, 130);
+        cone.addColorStop(0, "rgba(255, 232, 185, 0.34)");
+        cone.addColorStop(1, "rgba(255, 232, 185, 0)");
+        ctx.fillStyle = cone;
+        ctx.beginPath();
+        ctx.moveTo(lx + 18, roadY - poleH + 3);
+        ctx.lineTo(lx - 58, roadY + 12);
+        ctx.lineTo(lx + 102, roadY + 12);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#fff4d6";
+        ctx.beginPath();
+        ctx.arc(lx + 22, roadY - poleH + 3, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Rolls-Royce с исправленными колёсами и мягкой подвеской
+    let bounceTime = 0;
+    function drawCar(cx, carBaseY, speed, angle) {
+      const scale = w < 480
+        ? Math.max(0.46, w / 560)
+        : Math.min(1.05, Math.max(0.62, w / 920));
+      const suspension = Math.sin(bounceTime * 5.2) * 0.45 * speed;
+
+      ctx.save();
+      ctx.translate(cx, carBaseY + suspension);
+      ctx.scale(scale, scale);
+
+      // Тень под кузовом
+      ctx.fillStyle = "rgba(0, 0, 0, 0.72)";
+      ctx.beginPath();
+      ctx.ellipse(0, 12, 146, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Свет фар на дороге
+      const headGrad = ctx.createLinearGradient(132, -18, 370, 6);
+      headGrad.addColorStop(0, "rgba(255, 250, 230, 0.42)");
+      headGrad.addColorStop(1, "rgba(255, 250, 230, 0)");
+      ctx.fillStyle = headGrad;
+      ctx.beginPath();
+      ctx.moveTo(132, -20);
+      ctx.lineTo(360, -48);
+      ctx.lineTo(360, 24);
+      ctx.lineTo(132, -6);
+      ctx.closePath();
+      ctx.fill();
+
+      // Массивный кузов Rolls-Royce
+      const bodyGrad = ctx.createLinearGradient(0, -68, 0, 4);
+      bodyGrad.addColorStop(0, "#242832");
+      bodyGrad.addColorStop(0.45, "#0d0f14");
+      bodyGrad.addColorStop(1, "#050608");
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.moveTo(-136, -6);
+      ctx.lineTo(-134, -34);
+      ctx.lineTo(-116, -42);
+      ctx.lineTo(-76, -64);
+      ctx.lineTo(28, -64);
+      ctx.lineTo(66, -38);
+      ctx.lineTo(134, -34);
+      ctx.lineTo(138, -6);
+      ctx.closePath();
+      ctx.fill();
+
+      // Остекление
+      ctx.fillStyle = "rgba(18, 22, 30, 0.92)";
+      ctx.beginPath();
+      ctx.moveTo(-102, -38);
+      ctx.lineTo(-70, -58);
+      ctx.lineTo(24, -58);
+      ctx.lineTo(54, -38);
+      ctx.closePath();
+      ctx.fill();
+
+      // Хромированная рамка окон и ручка двери
+      ctx.strokeStyle = "rgba(220, 228, 240, 0.55)";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.fillStyle = "rgba(225, 232, 242, 0.72)";
+      ctx.fillRect(-14, -29, 14, 2.2);
+
+      // Прямая хромированная решётка «Пантеон» и фигурка
+      ctx.fillStyle = "rgba(220, 228, 240, 0.8)";
+      ctx.fillRect(132, -32, 5, 21);
+      ctx.fillRect(131, -40, 2.5, 6);
+
+      // Передняя фара и задний фонарь
+      ctx.shadowColor = "rgba(255,244,210,.85)";
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = "#fff7dc";
+      ctx.fillRect(126, -24, 9, 4.5);
+      ctx.fillStyle = "rgba(255,255,255,.9)";
+      ctx.fillRect(127, -22.8, 7, 1);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#ff2e38";
+      ctx.fillRect(-136, -26, 7, 5);
+      ctx.fillStyle = "rgba(255,100,110,.8)";
+      ctx.fillRect(-136, -25, 7, 1);
+
+      // Дополнительные детали кузова: линии панелей, отражения и элементы отделки.
+      // Верхняя линия крыши и тонкая хромированная окантовка.
+      ctx.strokeStyle = "rgba(235, 240, 248, 0.38)";
+      ctx.lineWidth = 1.15;
+      ctx.beginPath();
+      ctx.moveTo(-103, -39);
+      ctx.quadraticCurveTo(-78, -66, -42, -66);
+      ctx.lineTo(25, -66);
+      ctx.quadraticCurveTo(47, -63, 62, -39);
+      ctx.stroke();
+
+      // Разделение переднего и заднего боковых стёкол.
+      ctx.strokeStyle = "rgba(185, 198, 218, 0.52)";
+      ctx.lineWidth = 1.15;
+      ctx.beginPath();
+      ctx.moveTo(18, -58);
+      ctx.lineTo(18, -39);
+      ctx.stroke();
+
+      // Мягкие отражения на длинных дверях и плече кузова.
+      const sideReflection = ctx.createLinearGradient(0, -35, 0, -8);
+      sideReflection.addColorStop(0, "rgba(255,255,255,0)");
+      sideReflection.addColorStop(0.48, "rgba(210,222,242,0.18)");
+      sideReflection.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = sideReflection;
+      ctx.beginPath();
+      ctx.moveTo(-128, -31);
+      ctx.quadraticCurveTo(-12, -39, 126, -29);
+      ctx.lineTo(130, -22);
+      ctx.quadraticCurveTo(-5, -31, -128, -23);
+      ctx.closePath();
+      ctx.fill();
+
+      // Дверные швы, ручки и нижняя хромированная полоса.
+      ctx.strokeStyle = "rgba(150, 163, 184, 0.42)";
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(-5, -35);
+      ctx.lineTo(-2, -8);
+      ctx.moveTo(69, -34);
+      ctx.lineTo(72, -8);
+      ctx.moveTo(-119, -9);
+      ctx.quadraticCurveTo(0, -3, 123, -9);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(225,232,242,.82)";
+      ctx.fillRect(-27, -31, 12, 2.1);
+      ctx.fillRect(48, -30, 12, 2.1);
+
+      // Боковое зеркало с короткой опорой.
+      ctx.strokeStyle = "rgba(205,215,230,.75)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(43, -43);
+      ctx.lineTo(51, -46);
+      ctx.stroke();
+      ctx.fillStyle = "#252b35";
+      ctx.beginPath();
+      ctx.ellipse(54, -46, 6, 3.2, -.12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(225,235,248,.65)";
+      ctx.lineWidth = .8;
+      ctx.stroke();
+
+      // Передняя часть: вертикальные ламели массивной решётки и нижний воздухозаборник.
+      ctx.fillStyle = "rgba(5,7,10,.95)";
+      ctx.fillRect(119, -30, 10, 19);
+      ctx.strokeStyle = "rgba(205,215,230,.56)";
+      ctx.lineWidth = .8;
+      for (let gx = 121; gx <= 127; gx += 2) {
+        ctx.beginPath();
+        ctx.moveTo(gx, -29);
+        ctx.lineTo(gx, -13);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = "rgba(205,215,230,.48)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(103, -7);
+      ctx.quadraticCurveTo(124, -4, 139, -9);
+      ctx.stroke();
+
+      // Контур арок и тонкая линия порога.
+      ctx.strokeStyle = "rgba(125,139,160,.58)";
+      ctx.lineWidth = 1.2;
+      for (const wx of [-82, 86]) {
+        ctx.beginPath();
+        ctx.arc(wx, -2, 24, Math.PI * 1.08, Math.PI * 1.92);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = "rgba(225,232,242,.28)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-52, 1);
+      ctx.lineTo(56, 1);
+      ctx.stroke();
+
+      // Колёса (чётко посажены в арки)
+      const wheelOffsets = [-82, 86];
+      for (const wx of wheelOffsets) {
+        ctx.save();
+        ctx.translate(wx, -2);
+        // Шина
+        ctx.fillStyle = "#08090c";
+        ctx.beginPath();
+        ctx.arc(0, 0, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(160,170,188,.38)";
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.arc(0, 0, 19.8, 0, Math.PI * 2);
+        ctx.stroke();
+        // Диск
+        ctx.fillStyle = "#1f242d";
+        ctx.beginPath();
+        ctx.arc(0, 0, 14.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Спицы (вращаются)
+        ctx.save();
+        ctx.rotate(angle);
+        ctx.strokeStyle = "rgba(215, 224, 238, 0.75)";
+        ctx.lineWidth = 1.8;
+        for (let s = 0; s < 10; s++) {
+          ctx.rotate(Math.PI / 5);
+          ctx.beginPath();
+          ctx.moveTo(0, -4);
+          ctx.lineTo(0, -13);
+          ctx.lineTo(2.2, -14);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = "rgba(245,248,255,.35)";
+        ctx.lineWidth = .8;
+        ctx.beginPath();
+        ctx.arc(0, 0, 10.5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Неподвижная центральная крышка RR
+        ctx.fillStyle = "#e5e7eb";
+        ctx.beginPath();
+        ctx.arc(0, 0, 5.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#111";
+        ctx.font = "bold 5px Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("RR", 0, 0.5);
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    // Состояние движения и привязка к скроллу
+    let targetSpeed = 1.0;
+    let currentSpeed = 1.0;
+    let farOffset = 0;
+    let nearOffset = 0;
+    let roadOffset = 0;
+    let wheelAngle = 0;
+    let lanePos = 0;
+    let laneTarget = 0;
+    let laneTimer = 260;
+    let skyTime = 0;
+    let lastTs = performance.now();
+
+    function updateTargetSpeed() {
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const progress = Math.max(0, Math.min(1, window.scrollY / maxScroll));
+      // Более мягкое замедление на первых секциях и полная остановка внизу
+      targetSpeed = Math.max(0, Math.pow(1 - progress, 0.72));
+      if (progress > 0.96) targetSpeed = 0;
+    }
+    window.addEventListener("scroll", updateTargetSpeed, { passive: true });
+    updateTargetSpeed();
+
+    // =========================================================================
+    // Строгий пошаговый скролл: 1 скролл = 1 секция
+    // =========================================================================
+    const sections = Array.from(document.querySelectorAll("section"));
+    let currentSectionIndex = 0;
+    let isScrollingSection = false;
+    let scrollUnlockTimer = null;
+
+    function getNearestSectionIndex() {
+      const center = window.scrollY + window.innerHeight * 0.35;
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      sections.forEach((sec, idx) => {
+        const dist = Math.abs(sec.offsetTop - center);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestIdx = idx;
+        }
+      });
+      return bestIdx;
+    }
+
+    function goToSection(index) {
+      const clamped = Math.max(0, Math.min(sections.length - 1, index));
+      if (clamped === currentSectionIndex && isScrollingSection) return;
+      currentSectionIndex = clamped;
+      isScrollingSection = true;
+      sections[clamped].scrollIntoView({ behavior: "smooth", block: "start" });
+
+      clearTimeout(scrollUnlockTimer);
+      scrollUnlockTimer = setTimeout(() => {
+        isScrollingSection = false;
+      }, 750);
+    }
+
+    // Колесо мыши / тачпад
+    window.addEventListener(
+      "wheel",
+      (e) => {
+        // FAQ имеет собственную вертикальную прокрутку; не переключаем секции.
+        if (e.defaultPrevented || e.target.closest?.(".glass-scroll")) return;
+        e.preventDefault();
+        if (isScrollingSection || Math.abs(e.deltaY) < 12) return;
+        currentSectionIndex = getNearestSectionIndex();
+        if (e.deltaY > 0) {
+          goToSection(currentSectionIndex + 1);
+        } else {
+          goToSection(currentSectionIndex - 1);
+        }
+      },
+      { passive: false }
+    );
+
+    // Клавиатура (стрелки, PageUp/PageDown, Space)
+    window.addEventListener("keydown", (e) => {
+      // Не перехватываем клавиши, когда пользователь работает внутри FAQ.
+      if (e.target.closest?.(".glass-scroll")) return;
+      if (["ArrowDown", "PageDown", " "].includes(e.key)) {
+        e.preventDefault();
+        if (isScrollingSection) return;
+        currentSectionIndex = getNearestSectionIndex();
+        goToSection(currentSectionIndex + 1);
+      } else if (["ArrowUp", "PageUp"].includes(e.key)) {
+        e.preventDefault();
+        if (isScrollingSection) return;
+        currentSectionIndex = getNearestSectionIndex();
+        goToSection(currentSectionIndex - 1);
+      }
+    });
+
+    // Свайпы на телефонах и планшетах
+    let touchStartY = 0;
+    let touchStartedInFaq = false;
+    window.addEventListener(
+      "touchstart",
+      (e) => {
+        touchStartedInFaq = !!e.target.closest?.(".glass-scroll");
+        touchStartY = e.touches[0].clientY;
+      },
+      { passive: true }
+    );
+
+    window.addEventListener(
+      "touchend",
+      (e) => {
+        if (touchStartedInFaq) {
+          touchStartedInFaq = false;
+          return;
+        }
+        if (isScrollingSection) return;
+        const deltaY = touchStartY - e.changedTouches[0].clientY;
+        if (Math.abs(deltaY) < 40) return;
+        currentSectionIndex = getNearestSectionIndex();
+        if (deltaY > 0) {
+          goToSection(currentSectionIndex + 1);
+        } else {
+          goToSection(currentSectionIndex - 1);
+        }
+      },
+      { passive: true }
+    );
+
+    function animate(ts) {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      skyTime += dt;
+
+      // Плавная инерция скорости
+      currentSpeed += (targetSpeed - currentSpeed) * 0.032;
+      if (targetSpeed === 0 && currentSpeed < 0.008) currentSpeed = 0;
+
+      const kmh = Math.round(currentSpeed * 260);
+      speedLabel.textContent = `${kmh} KM/H`;
+      if (kmh === 0) {
+        speedDot.style.background = "#ef4444";
+        speedDot.style.boxShadow = "0 0 10px rgba(239, 68, 68, 0.9)";
+      } else {
+        speedDot.style.background = "#e5e7eb";
+        speedDot.style.boxShadow = "0 0 10px rgba(255, 255, 255, 0.85)";
+      }
+
+      // Смещение слоёв
+      farOffset += currentSpeed * 0.75 * dt * 60;
+      nearOffset += currentSpeed * 2.1 * dt * 60;
+      roadOffset += currentSpeed * 12.5 * dt * 60;
+      lampOffset += currentSpeed * 7.6 * dt * 60;
+      wheelAngle += currentSpeed * 0.28 * dt * 60;
+      bounceTime += dt * (0.4 + currentSpeed * 1.6);
+
+      // Редкие перестроения на вторую полосу
+      if (currentSpeed > 0.15) {
+        laneTimer -= dt * 60;
+        if (laneTimer <= 0) {
+          laneTarget = laneTarget === 0 ? -1 : 0;
+          laneTimer = 280 + Math.random() * 260;
+        }
+      }
+      lanePos += (laneTarget - lanePos) * 0.018;
+
+      const roadY = w < 640 ? h * 0.72 : h * 0.77;
+
+      // Очистка и ночное небо
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, roadY);
+      skyGrad.addColorStop(0, "#04050a");
+      skyGrad.addColorStop(0.65, "#090c14");
+      skyGrad.addColorStop(1, "#12151f");
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Медленно плывущие звёзды
+      for (const s of stars) {
+        s.x -= s.speed * (0.35 + currentSpeed * 0.65) * dt * 60;
+        if (s.x < 0) s.x = 1;
+        const tw = 0.65 + 0.35 * Math.sin(skyTime * 2 + s.phase);
+        ctx.fillStyle = `rgba(225, 235, 255, ${s.a * tw})`;
+        ctx.beginPath();
+        ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Луна с плавным движением
+      const moonX = w * 0.2 + Math.sin(skyTime * 0.06) * 28;
+      const moonY = h * 0.18 + Math.cos(skyTime * 0.05) * 10;
+      const moonGlow = ctx.createRadialGradient(moonX, moonY, 8, moonX, moonY, 110);
+      moonGlow.addColorStop(0, "rgba(235, 240, 255, 0.34)");
+      moonGlow.addColorStop(1, "rgba(235, 240, 255, 0)");
+      ctx.fillStyle = moonGlow;
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, 110, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "rgba(240, 244, 255, 0.9)";
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, 24, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Самолёт / вертолёт
+      maybeSpawnAircraft(dt);
+      if (aircraft) drawAircraft(aircraft);
+
+      // Редкие высокие небоскрёбы
+      skyscraperTimer -= currentSpeed * dt * 60;
+      if (skyscraperTimer <= 0 && currentSpeed > 0.05) {
+        spawnRareSkyscraper();
+        skyscraperTimer = 260 + Math.random() * 240;
+      }
+      for (const s of rareSkyscrapers) {
+        s.x -= currentSpeed * 1.15 * dt * 60;
+      }
+
+      // Слои города
+drawCityHaze(roadY, skyTime);
+            drawSkylineLayer(farLayer, farOffset, roadY, "#090b10", 0.85);
+      drawRareSkyscrapers(roadY, skyTime);
+      drawSkylineLayer(nearLayer, nearOffset, roadY, "#050608", 1.0);
+
+      // Дорога и разметка
+      ctx.fillStyle = "#08090c";
+      ctx.fillRect(0, roadY, w, h - roadY);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+      ctx.fillRect(0, roadY, w, 1.5);
+
+      const dashW = 54;
+      const gap = 46;
+      const stride = dashW + gap;
+      const dashOff = roadOffset % stride;
+      ctx.fillStyle = "rgba(255, 255, 255, 0.34)";
+      for (let x = -stride; x < w + stride; x += stride) {
+        ctx.fillRect(x - dashOff, roadY + (h - roadY) * 0.36, dashW, 3);
+      }
+
+      // Фонари вдоль дороги
+      drawStreetLamps(roadY);
+
+      // Rolls-Royce и частицы
+      const carX = w < 640 ? w * 0.5 : w * 0.52;
+      const laneShift = w < 640 ? 22 : 38;
+      const carBaseY = roadY + (w < 640 ? 42 : 46) + lanePos * laneShift;
+      spawnCarParticles(carX, carBaseY, currentSpeed);
+      updateAndDrawParticles();
+      drawCar(carX, carBaseY, currentSpeed, wheelAngle);
+
+      requestAnimationFrame(animate);
+    }
+
+    window.onload = () => requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
